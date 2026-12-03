@@ -1,0 +1,79 @@
+name: ticketing-week04
+
+x-postgres: &postgres
+  image: postgres:16
+  environment: &pg-env
+    POSTGRES_USER: ticketing
+    POSTGRES_PASSWORD: ${WEEK4_PG_PASSWORD:?Set WEEK4_PG_PASSWORD before starting Compose}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 5s
+    timeout: 4s
+    retries: 24
+
+services:
+  main:
+    <<: *postgres
+    image: pgvector/pgvector:0.8.1-pg16
+    environment:
+      <<: *pg-env
+      POSTGRES_DB: ticketing_main
+    ports: ["127.0.0.1:55440:5432"]
+    volumes: [main-data:/var/lib/postgresql/data]
+  shard0:
+    <<: *postgres
+    environment:
+      <<: *pg-env
+      POSTGRES_DB: ticketing_shard0
+    ports: ["127.0.0.1:55441:5432"]
+    volumes: [shard0-data:/var/lib/postgresql/data]
+  shard1:
+    <<: *postgres
+    environment:
+      <<: *pg-env
+      POSTGRES_DB: ticketing_shard1
+    ports: ["127.0.0.1:55442:5432"]
+    volumes: [shard1-data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:56379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  kafka:
+    image: apache/kafka:4.1.1
+    ports: ["127.0.0.1:59092:9092"]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:29092,HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://127.0.0.1:59092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "kafka:29092"]
+      interval: 15s
+      timeout: 12s
+      retries: 12
+
+volumes:
+  main-data:
+  shard0-data:
+  shard1-data:
+  redis-data:
+  kafka-data:
