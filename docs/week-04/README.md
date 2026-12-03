@@ -2,6 +2,24 @@
 
 [Báo cáo thiết kế](week-4.docx) giải thích mô hình thực thể, cách định tuyến đơn, hợp đồng Redis/Kafka, chỉ mục vector và kế hoạch dữ liệu tổng hợp. [Tệp draw.io](so-do-tuan-4.drawio) có bốn trang gồm ERD của DB chính và shard, sơ đồ lớp đặt vé và sơ đồ lớp dữ liệu AI. [Cấu hình hạ tầng](../../infra/week-04/compose.yaml) và [mã migration EF Core](../../infra/week-04/migrations/) dùng riêng cho Tuần 4.
 
+## Sơ đồ thiết kế
+
+### ERD của cơ sở dữ liệu chính
+
+![Quan hệ giữa tài khoản, sự kiện và các bảng dữ liệu AI trong ticketing_main](images/erd-main.png)
+
+### ERD của shard đơn hàng
+
+![Quan hệ giữa hạng vé, đơn hàng, thanh toán và vé trên mỗi shard](images/erd-shard.png)
+
+### Sơ đồ lớp tài khoản và đặt vé
+
+![Các lớp người dùng, sự kiện, hạng vé, đơn hàng, thanh toán và vé](images/uml-core.png)
+
+### Sơ đồ lớp dữ liệu AI
+
+![Các lớp tương tác, lịch sử bán vé, tài liệu tri thức và đoạn văn có vector](images/uml-ai.png)
+
 ## Chạy lại trên Windows
 
 Từ thư mục gốc repository, dùng PowerShell, Docker Compose và .NET SDK 10. Cấu hình dùng PostgreSQL 16 trên ba cổng 55440–55442, Redis trên 56379 và Kafka trên 59092. Các cổng chỉ lắng nghe ở loopback. Kafka dùng KRaft một broker, ba partition mỗi topic và một bản sao. Năm dịch vụ dùng volume của project `ticketing-week04`.
